@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monteiro's Budget</title>
+<!-- PWA / iPhone home screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Monteiro's">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0F172A">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230F172A'/><text y='.9em' font-size='72' x='12'>🏠</text></svg>">
+<link rel="manifest" href="data:application/json,%7B%22name%22%3A%22Monteiro's+Budget%22%2C%22short_name%22%3A%22Budget%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230F172A%22%2C%22theme_color%22%3A%22%230F172A%22%7D">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0F172A;--navy2:#1E293B;--slate:#475569;--muted:#94A3B8;--border:#E2E8F0;--bg:#F1F5F9;--card:#FFF;--green:#10B981;--green2:#D1FAE5;--green3:#065F46;--amber:#F59E0B;--amber2:#FEF3C7;--red:#EF4444;--red2:#FEE2E2;--blue:#3B82F6;--blue2:#DBEAFE;--purple2:#EDE9FE;--pink2:#FCE7F3;--sky2:#E0F2FE;--font:'Sora',sans-serif;--serif:'DM Serif Display',serif}
+html,body{font-family:var(--font);background:var(--bg);color:var(--navy);font-size:14px;overflow:hidden;height:100%;max-width:100%;overflow-x:hidden}
+.app{display:flex;height:100%;overflow:hidden;max-width:100vw}
+.sb{width:60px;min-width:60px;background:var(--navy);display:flex;flex-direction:column;transition:width .22s ease;flex-shrink:0;overflow:hidden;position:relative;z-index:100}
+.sb.open{width:230px;min-width:230px}
+/* overlay backdrop on mobile */
+.sb-back{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;backdrop-filter:blur(2px)}
+.sb.open .sb-back{display:block}
+.sb-head{padding:16px 14px 14px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer;user-select:none}
+.brand{display:flex;align-items:center;gap:10px;color:#fff}
+.bi{width:34px;height:34px;background:var(--green);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.bt{font-size:13px;font-weight:600;line-height:1.3}.bs{font-size:10px;color:var(--muted);font-weight:400}
+.sb-nav{flex:1;padding:10px 8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.ng{font-size:10px;color:var(--muted);padding:8px 8px 4px;text-transform:uppercase;letter-spacing:.8px;font-weight:600;white-space:nowrap}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.55);transition:all .15s;font-size:13px;font-weight:500;white-space:nowrap}
+.ni:hover{background:rgba(255,255,255,.08);color:#fff}.ni.on{background:var(--green);color:#fff}
+.nic{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.sb-foot{padding:10px 8px;border-top:1px solid rgba(255,255,255,.08)}
+.sync{display:flex;align-items:center;gap:8px;padding:9px 10px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.28);border-radius:8px;color:#6EE7B7;cursor:pointer;font-size:12px;font-weight:600;width:100%;transition:all .2s;white-space:nowrap}
+.sync:hover{background:rgba(16,185,129,.22)}
+.sync-msg{font-size:10px;color:#6EE7B7;margin-top:6px;padding:0 2px;line-height:1.4;word-break:break-all}
+.sb .ng,.sb .bt,.sb .bs,.sb .ni span:last-child,.sb .sync span:last-child,.sb .sync-msg{display:none;white-space:nowrap}
+.sb.open .ng,.sb.open .bt,.sb.open .bs,.sb.open .ni span:last-child,.sb.open .sync span:last-child,.sb.open .sync-msg{display:block}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.pt{font-size:16px;font-weight:700}.ps{font-size:11px;color:var(--muted);margin-top:1px}
+.tr{display:flex;align-items:center;gap:8px}
+.mbadge{background:var(--navy2);color:#fff;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer}
+.abtn{background:var(--green);color:#fff;padding:8px 14px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;font-family:var(--font);transition:background .15s}
+.abtn:hover{background:#059669}
+.content{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:12px;border:1px solid var(--border)}
+.ch{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.ct{font-size:13px;font-weight:700}.cb{padding:14px}.cb.np{padding:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.kg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:var(--card);border-radius:12px;padding:16px;border:1px solid var(--border);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--kc,#10B981);border-radius:12px 0 0 12px}
+.kl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.kv{font-family:var(--serif);font-size:24px;font-weight:400;line-height:1}
+.kv.neg{color:var(--red)}.ks{font-size:10px;color:var(--muted);margin-top:5px}
+.kbar{height:3px;background:var(--border);border-radius:2px;margin-top:10px;overflow:hidden}
+.kfill{height:100%;border-radius:2px;background:var(--kc,#10B981);transition:width .5s}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.gc{display:flex;flex-direction:column;gap:14px}
+.brow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
+.brow:last-child{border-bottom:none}
+.brow-n{font-size:12px;font-weight:500;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.brow-pb{width:55px;height:5px;background:var(--border);border-radius:3px;flex-shrink:0;overflow:hidden}
+.brow-pf{height:100%;border-radius:3px;transition:width .5s}
+.brow-a{font-size:11px;font-weight:700;width:55px;text-align:right;flex-shrink:0}
+.brow-b{font-size:10px;color:var(--muted);width:50px;text-align:right;flex-shrink:0}
+.st{display:inline-block;padding:2px 6px;border-radius:10px;font-size:10px;font-weight:700;white-space:nowrap}
+.ok{background:var(--green2);color:var(--green3)}.warn{background:var(--amber2);color:#92400E}
+.over{background:var(--red2);color:#991B1B}.pend{background:var(--border);color:var(--muted)}
+.tx{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.tx:last-child{border-bottom:none}
+.ti{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.tn{font-size:12px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tm{font-size:10px;color:var(--muted)}.ta{font-size:13px;font-weight:700;flex-shrink:0}
+.tdel{color:var(--muted);cursor:pointer;font-size:13px;flex-shrink:0;padding:0 4px;border:none;background:none;opacity:.4}
+.tdel:hover{opacity:1;color:var(--red)}
+.dc{padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px}
+.dc:last-child{margin-bottom:0}
+.d-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px}
+.dn{font-size:12px;font-weight:700}
+.da{font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;gap:12px;flex-wrap:wrap}
+.dp{height:10px;background:var(--border);border-radius:5px;overflow:hidden;margin-bottom:4px}
+.df{height:100%;border-radius:5px;background:linear-gradient(90deg,#10B981,#34D399);transition:width .7s}
+.dm{font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
+.ir{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:8px;margin-bottom:5px}
+.ir-l{flex:1;font-size:12px;font-weight:600}.ir-a{font-size:13px;font-weight:700;color:var(--green3);width:90px;text-align:right;flex-shrink:0}
+.ir.tot{background:var(--navy2)}.ir.tot .ir-l{color:#fff;font-size:13px}.ir.tot .ir-a{color:#6EE7B7;font-size:14px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700}
+.bg{background:var(--green2);color:var(--green3)}.br{background:var(--red2);color:#991B1B}
+.ba{background:var(--amber2);color:#92400E}.bb{background:var(--blue2);color:#1E40AF}
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.fl{font-size:10px;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.5px}
+.fi{padding:9px 11px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font);color:var(--navy);background:#fff;outline:none;width:100%;transition:border-color .15s}
+.fi:focus{border-color:var(--green)}.fi.big{font-size:28px;padding:12px 14px;font-family:var(--serif);font-style:italic}
+select.fi{cursor:pointer}
+.g2f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3f{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.catg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px}
+.cc{padding:7px 4px;border-radius:8px;border:1.5px solid var(--border);cursor:pointer;text-align:center;font-size:10px;font-weight:600;transition:all .15s;line-height:1.4}
+.cc:hover,.cc.on{border-color:var(--green);background:var(--green2);color:var(--green3)}
+.cc-i{font-size:15px;display:block;margin-bottom:2px}
+.sbtn{width:100%;padding:12px;background:var(--navy);color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:background .15s;margin-top:4px}
+.sbtn:hover{background:var(--navy2)}.sbtn.g{background:var(--green)}.sbtn.g:hover{background:#059669}.sbtn:disabled{opacity:.5;cursor:not-allowed}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:900;backdrop-filter:blur(3px)}
+.modal{background:#fff;border-radius:16px;padding:22px;width:500px;max-width:95vw;max-height:92vh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.22)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.mt{font-size:17px;font-weight:700;font-family:var(--serif)}
+.xb{background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px;padding:4px}.xb:hover{color:var(--navy)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{padding:8px 12px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);background:var(--bg);font-weight:700;white-space:nowrap;position:sticky;top:0;z-index:1}
+.tbl td{padding:7px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}.tbl .r{text-align:right}
+.tbl .neg{color:var(--red);font-weight:700}.tbl .pos{color:var(--green3);font-weight:700}
+.vtabs{display:flex;gap:4px;background:var(--border);padding:3px;border-radius:8px;width:fit-content;margin-bottom:14px;flex-wrap:wrap}
+.vtab{padding:5px 13px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .15s;white-space:nowrap}
+.vtab.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.be-inp{width:110px;padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;font-family:var(--font);color:var(--navy);background:#fff;outline:none;text-align:right}
+.be-inp:focus{border-color:var(--green)}
+.ibtn{background:var(--green);color:#fff;padding:5px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;border:none;font-family:var(--font)}
+.ibtn.sec{background:var(--border);color:var(--slate)}.ibtn.red{background:var(--red2);color:#991B1B}
+/* Planner */
+.pl-row{display:grid;grid-template-columns:30px 1fr 90px 90px 90px 110px 1fr 90px 30px;gap:6px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--border)}
+.pl-row:last-child{border-bottom:none}
+.pl-head{background:var(--bg);font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;padding:8px 12px;border-bottom:1px solid var(--border)}
+.pl-head{display:grid;grid-template-columns:30px 1fr 90px 90px 90px 110px 1fr 90px 30px;gap:6px;align-items:center}
+.pl-inp{padding:4px 7px;border:1.5px solid var(--border);border-radius:6px;font-size:11px;font-family:var(--font);color:var(--navy);background:#fff;outline:none;width:100%;transition:border-color .15s}
+.pl-inp:focus{border-color:var(--green)}
+.pl-chk{width:18px;height:18px;cursor:pointer;accent-color:var(--green)}
+.pl-paid{background:var(--green2)}.pl-paid td,.pl-paid .pl-row *{color:var(--green3) !important}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;font-weight:600;z-index:2000;box-shadow:0 8px 24px rgba(0,0,0,.28);display:flex;align-items:center;gap:8px;animation:fi .25s ease}
+.toast.ok{background:var(--green3)}.toast.err{background:#991B1B}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.content>*{animation:fi .2s ease}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin{animation:sp 1s linear infinite;display:inline-block}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+@media(max-width:820px){.kg{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}.sb{width:60px;min-width:60px}.catg{grid-template-columns:repeat(3,1fr)}.pl-row,.pl-head{grid-template-columns:30px 1fr 80px 80px 80px 1fr 30px}}
+
+/* ── Mobile polish ─────────────────────────────────── */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+@media(max-width:640px){
+  /* Sidebar: icon strip by default, overlay when open */
+  .app{flex-direction:row !important}
+  .sb{display:flex !important;position:relative;z-index:160}
+  .sb.open{position:fixed;top:0;bottom:0;left:0;z-index:200;box-shadow:6px 0 32px rgba(0,0,0,.5)}
+  .topbar{padding:max(12px,var(--sat)) 12px 10px;gap:6px;flex-wrap:nowrap}
+  .content{padding:12px;padding-bottom:calc(68px + var(--sab));overflow-y:auto;overflow-x:hidden}
+  .kg{grid-template-columns:1fr 1fr;gap:8px}
+  .kpi{padding:12px}.kv{font-size:20px !important}
+  .g2{grid-template-columns:1fr}
+  .pt{font-size:14px}.ps{font-size:10px}
+  .abtn{padding:7px 10px;font-size:11px}
+  .catg{grid-template-columns:repeat(4,1fr);gap:4px}
+  .modal{border-radius:20px 20px 0 0;position:fixed;bottom:0;left:0;right:0;width:100%;max-width:100%;max-height:88vh;padding:18px 16px;padding-bottom:calc(18px + var(--sab))}
+  .ov{align-items:flex-end}
+  .fi.big{font-size:26px;padding:11px 12px}
+  button,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .content{-webkit-overflow-scrolling:touch}
+}
+/* Bottom nav */
+.bnav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--navy);border-top:1px solid rgba(255,255,255,.1);padding:6px 0;padding-bottom:var(--sab);z-index:90;justify-content:space-around;align-items:center}
+.bni{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 8px;border-radius:8px;cursor:pointer;color:rgba(255,255,255,.45);font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;min-width:44px;min-height:44px;justify-content:center;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.bni.on{color:var(--green);background:rgba(16,185,129,.15)}
+.bni span:first-child{font-size:19px}
+@media(max-width:640px){.bnav{display:flex}}
+</style>
+</head>
+<body><div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script>
+const {useState,useEffect,useCallback,useMemo,useRef}=React;
+
+const CATS={
+  "Housing":      {ic:"🏠",col:"#2E5299",bg:"#DBEAFE",items:["Rent","Electric","Internet","Cell Phone","Home Cleaner","Items for House"]},
+  "Transport":    {ic:"🚗",col:"#D97706",bg:"#FEF3C7",items:["Car VW Tiguan","Car VW Jetta","Auto Insurance","Fuel"]},
+  "Food":         {ic:"🛒",col:"#059669",bg:"#D1FAE5",items:["Supermarket","Groceries / Extras","Food & Restaurants"]},
+  "Health":       {ic:"💚",col:"#DC2626",bg:"#FEE2E2",items:["Gym","Nail / Beauty","Acupuncture","Allana Vitamins"]},
+  "Pets":         {ic:"🐾",col:"#7C3AED",bg:"#EDE9FE",items:["Bud Food","Bud Shower","Bud Medications"]},
+  "Entertainment":{ic:"🎭",col:"#EC4899",bg:"#FCE7F3",items:["Sports","Concerts","Events","Movies & Theater","Subscriptions","AI Subscriptions"]},
+  "Vacation":     {ic:"✈️",col:"#0EA5E9",bg:"#E0F2FE",items:["Flight","Transportation","Hotel","Food Expenses","Other Expenses"]},
+  "Personal":     {ic:"👤",col:"#0D9488",bg:"#CCFBF1",items:["Renan Hobbies","Allana Hobbies","Suitcase Parcel","Babies","Clothes","Other"]},
+  "Debt":         {ic:"💳",col:"#991B1B",bg:"#FEE2E2",items:[]}
+};
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const PMTS=["Joint Account","Debit Card","Renan CC","Allana CC","Cash","Transfer","Zelle","Check"];
+const FIXED_ITEMS=["Rent","Internet","Cell Phone","Home Cleaner","Car VW Tiguan","Car VW Jetta","Auto Insurance","Gym","Nail / Beauty","Suitcase Parcel"];
+const DEFAULT_BUDGET={
+  "Rent":3461.18,"Electric":155,"Internet":70,"Cell Phone":217,"Home Cleaner":300,
+  "Items for House":0,"Car VW Tiguan":490,"Car VW Jetta":540,"Auto Insurance":336,"Fuel":320,
+  "Supermarket":1000,"Groceries / Extras":200,"Food & Restaurants":0,
+  "Gym":200,"Nail / Beauty":150,"Acupuncture":380,"Allana Vitamins":50,
+  "Bud Food":180,"Bud Shower":90,"Bud Medications":90,
+  "Sports":0,"Concerts":0,"Events":0,"Movies & Theater":0,"Subscriptions":0,"AI Subscriptions":0,
+  "Flight":0,"Transportation":0,"Hotel":0,"Food Expenses":0,"Other Expenses":0,
+  "Renan Hobbies":400,"Allana Hobbies":0,"Suitcase Parcel":45,"Babies":0,"Clothes":0,"Other":0
+};
+const INIT_DEBT=[
+  {id:"d1",name:"Allana Settlement",startBalance:3800,apr:0,minPay:190},
+  {id:"d2",name:"Apple CC Renan",startBalance:1200,apr:0.20,minPay:100},
+  {id:"d3",name:"Credit One Renan",startBalance:800,apr:0.24,minPay:50},
+  {id:"d4",name:"Capital One Renan",startBalance:2500,apr:0.22,minPay:100},
+  {id:"d5",name:"Capital One Allana",startBalance:1800,apr:0.21,minPay:75}
+];
+const INIT={currentMonth:5,currentYear:2026,renanChecksDefault:4,income:{},budgets:{default:{...DEFAULT_BUDGET}},debt:INIT_DEBT,expenses:[],debtPayments:[],monthlyPlanner:{}};
+const SK="fbv7"; // current key
+const OLD_KEYS=["fbv6","fbv5","fb-v5","fb-v4","fb-v3","family-budget-v5","family-budget-v4","family-budget-v3"];
+
+const fmt=n=>"$"+Math.abs(n||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmts=n=>{const a=Math.abs(n||0);return a>=1000?"$"+(a/1000).toFixed(1)+"k":"$"+a.toFixed(0)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const tod=()=>new Date().toISOString().split("T")[0];
+const mkKey=(m,y)=>y+"-"+String(m).padStart(2,"0");
+const catOf=item=>Object.entries(CATS).find(([k,v])=>k!=="Debt"&&v.items.includes(item));
+
+function getBudget(d,m,y){
+  const k=mkKey(m,y);
+  // Legacy key migration: Car VW Taos -> Car VW Tiguan
+  const def=Object.assign({},DEFAULT_BUDGET,d.budgets&&d.budgets.default?d.budgets.default:{});
+  if(def["Car VW Taos"]&&!def["Car VW Tiguan"]){def["Car VW Tiguan"]=def["Car VW Taos"];delete def["Car VW Taos"];}
+  const mon=d.budgets&&d.budgets[k]?{...d.budgets[k]}:{};
+  if(mon["Car VW Taos"]&&!mon["Car VW Tiguan"]){mon["Car VW Tiguan"]=mon["Car VW Taos"];delete mon["Car VW Taos"];}
+  return Object.assign({},DEFAULT_BUDGET,def,mon);
+}
+
+function getIncome(d,m,y){
+  const k=mkKey(m,y);
+  const stored=d.income&&d.income[k];
+  const cnt=stored?(stored.renanChecks||[]).length||d.renanChecksDefault||4:d.renanChecksDefault||4;
+  if(stored)return stored;
+  return{renanChecks:new Array(cnt).fill(""),allanaChecks:["",""],other:[{id:uid(),source:"Client 1",amount:""},{id:uid(),source:"Other",amount:""}]};
+}
+
+function totalInc(inc){
+  const r=(inc.renanChecks||[]).reduce((s,v)=>s+Number(v||0),0);
+  const a=(inc.allanaChecks||[]).reduce((s,v)=>s+Number(v||0),0);
+  const o=(inc.other||[]).reduce((s,x)=>s+Number(x.amount||0),0);
+  return{renan:r,allana:a,other:o,total:r+a+o};
+}
+
+function getMonthExp(d,m,y){
+  return(d.expenses||[]).filter(e=>{
+    if(!e.date)return false;
+    const dt=new Date(e.date+"T12:00:00");
+    return dt.getMonth()+1===m&&dt.getFullYear()===y;
+  });
+}
+
+// FIXED: calcDebt always uses fresh data, never cached
+function calcDebt(d){
+  return(d.debt||[]).map(card=>{
+    const paid=(d.debtPayments||[])
+      .filter(p=>p.debtId===card.id)
+      .reduce((s,p)=>s+Number(p.amount||0),0);
+    const rem=Math.max(0,(card.startBalance||0)-paid);
+    const pct=card.startBalance>0?Math.min(1,paid/card.startBalance):0;
+    return{...card,paid,remaining:rem,pct,monthInt:rem*(card.apr||0)/12};
+  });
+}
+
+function getDebtItems(d){return(d.debt||[]).map(c=>c.name);}
+
+function getPlannerRows(d,m,y){
+  const k=mkKey(m,y);
+  if(d.monthlyPlanner&&d.monthlyPlanner[k])return d.monthlyPlanner[k];
+  const budget=getBudget(d,m,y);
+  return FIXED_ITEMS.map(item=>({
+    id:uid(),item,budgeted:budget[item]||0,dueDate:"",paid:false,paidDate:"",paidAmount:"",paidMethod:"Joint Account",notes:""
+  }));
+}
+
+function saveData(d){
+  try{localStorage.setItem(SK,JSON.stringify(d));}catch(e){}
+  try{if(window.storage)window.storage.set(SK,JSON.stringify(d));}catch(e){}
+}
+
+async function loadData(){
+  // Try current key first
+  try{const r=localStorage.getItem(SK);if(r){return deepMerge(INIT,JSON.parse(r));}}catch(e){}
+  // Migrate from any previous version key
+  for(const old of OLD_KEYS){
+    try{
+      const r=localStorage.getItem(old);
+      if(r){
+        console.log("Migrating data from key:",old);
+        const d=deepMerge(INIT,JSON.parse(r));
+        try{localStorage.setItem(SK,JSON.stringify(d));}catch(e){}
+        return d;
+      }
+    }catch(e){}
+  }
+  // Try window.storage (Claude artifact env)
+  try{
+    if(window.storage){
+      const r=await window.storage.get(SK);
+      if(r)return deepMerge(INIT,JSON.parse(r.value));
+      // Also try old window.storage keys
+      for(const old of OLD_KEYS){
+        try{const r2=await window.storage.get(old);if(r2){const d=deepMerge(INIT,JSON.parse(r2.value));saveData(d);return d;}}catch(e){}
+      }
+    }
+  }catch(e){}
+  return JSON.parse(JSON.stringify(INIT));
+}
+
+function deepMerge(base,over){
+  if(typeof over!=="object"||over===null)return over;
+  const out={...base};
+  for(const k of Object.keys(over)){
+    if(Array.isArray(over[k])){out[k]=over[k];}
+    else if(typeof over[k]==="object"&&over[k]!==null&&typeof base[k]==="object"&&base[k]!==null&&!Array.isArray(base[k])){out[k]=deepMerge(base[k],over[k]);}
+    else{out[k]=over[k];}
+  }
+  return out;
+}
+
+function Kpi({label,value,sub,pct,color}){
+  color=color||"#10B981";
+  const neg=(value||0)<0;
+  const fs=Math.abs(value||0)>=100000?16:Math.abs(value||0)>=10000?19:24;
+  return React.createElement("div",{className:"kpi",style:{"--kc":color}},
+    React.createElement("div",{className:"kl"},label),
+    React.createElement("div",{className:"kv"+(neg?" neg":""),style:{fontSize:fs,color:neg?"var(--red)":undefined}},
+      neg?"("+fmt(Math.abs(value||0))+")":fmt(value||0)),
+    sub&&React.createElement("div",{className:"ks"},sub),
+    pct!==undefined&&React.createElement("div",{className:"kbar"},
+      React.createElement("div",{className:"kfill",style:{width:Math.min(100,(pct||0)*100)+"%"}})));
+}
+
+// ─── Dashboard ───────────────────────────────────────────────
+function Dashboard({data,onAdd}){
+  const m=data.currentMonth,y=data.currentYear;
+  const me=getMonthExp(data,m,y);
+  const inc=totalInc(getIncome(data,m,y));
+  const budget=getBudget(data,m,y);
+  const dd=calcDebt(data);
+  const totalB=Object.values(budget).reduce((s,v)=>s+Number(v||0),0);
+  const nonDebt=me.filter(e=>!e.isDebtPayment);
+  const totalS=nonDebt.reduce((s,e)=>s+Number(e.amount||0),0);
+  const rem=inc.total-totalS;
+  const catS=Object.entries(CATS).filter(([k])=>k!=="Debt").map(([cat,v])=>{
+    const act=nonDebt.filter(e=>v.items.includes(e.subcategory)).reduce((s,e)=>s+Number(e.amount||0),0);
+    const bud=v.items.reduce((s,it)=>s+Number(budget[it]||0),0);
+    return{cat,ic:v.ic,col:v.col,act,bud,pct:bud>0?act/bud:0};
+  });
+  const recent=[...me].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,8);
+  const debtRem=dd.reduce((s,d)=>s+d.remaining,0);
+  return React.createElement("div",null,
+    React.createElement("div",{className:"kg"},
+      React.createElement(Kpi,{label:"Joint Income",value:inc.total,sub:MONTHS[m-1]+" "+y,color:"#10B981"}),
+      React.createElement(Kpi,{label:"Monthly Budget",value:totalB,sub:"planned",color:"#3B82F6"}),
+      React.createElement(Kpi,{label:"Spent This Month",value:totalS,sub:(totalB>0?Math.round(totalS/totalB*100):0)+"% of budget",pct:totalB>0?totalS/totalB:0,color:"#F59E0B"}),
+      React.createElement(Kpi,{label:"Available Balance",value:rem,sub:"income minus spent",color:rem<0?"#EF4444":"#10B981"})
+    ),
+    React.createElement("div",{className:"g2"},
+      React.createElement("div",{className:"card"},
+        React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Spending by Category"),React.createElement("span",{className:"badge bb"},me.length+" transactions")),
+        React.createElement("div",{className:"cb"},
+          catS.map(c=>React.createElement("div",{key:c.cat,className:"brow"},
+            React.createElement("span",{style:{fontSize:13,flexShrink:0}},c.ic),
+            React.createElement("span",{className:"brow-n"},c.cat),
+            React.createElement("div",{className:"brow-pb"},React.createElement("div",{className:"brow-pf",style:{width:Math.min(100,c.pct*100)+"%",background:c.pct>1?"#EF4444":c.col}})),
+            React.createElement("span",{className:"brow-a",style:{color:c.pct>1?"var(--red)":undefined}},fmts(c.act)),
+            React.createElement("span",{className:"brow-b"},"/ "+fmts(c.bud)),
+            c.pct>1?React.createElement("span",{className:"st over"},"Over"):c.pct>.9?React.createElement("span",{className:"st warn"},"Near"):c.act>0?React.createElement("span",{className:"st ok"},"OK"):React.createElement("span",{className:"st pend"},"—")
+          ))
+        )
+      ),
+      React.createElement("div",{className:"gc"},
+        React.createElement("div",{className:"card"},
+          React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Recent Transactions"),React.createElement("button",{className:"ibtn",onClick:onAdd},"+ Add")),
+          React.createElement("div",{className:"cb"},
+            recent.length===0?React.createElement("div",{style:{textAlign:"center",color:"var(--muted)",padding:"20px 0",fontSize:12}},"No transactions yet.",React.createElement("br"),React.createElement("button",{className:"abtn",style:{marginTop:8},onClick:onAdd},"Add first")):
+            recent.map(e=>{const ci=catOf(e.subcategory);return React.createElement("div",{key:e.id,className:"tx"},
+              React.createElement("div",{className:"ti",style:{background:ci?ci[1].bg:"#FEE2E2"}},ci?ci[1].ic:"💳"),
+              React.createElement("div",{style:{flex:1,minWidth:0}},React.createElement("div",{className:"tn"},e.description||e.subcategory),React.createElement("div",{className:"tm"},e.date+" · "+(e.paymentMethod||""))),
+              React.createElement("span",{className:"ta",style:{color:e.isDebtPayment?"var(--red)":undefined}},fmt(e.amount)));})
+          )
+        ),
+        React.createElement("div",{className:"card"},
+          React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Debt Overview"),React.createElement("span",{className:"badge br"},fmt(debtRem)+" left")),
+          React.createElement("div",{className:"cb"},
+            dd.map(d=>React.createElement("div",{key:d.id,style:{marginBottom:10}},
+              React.createElement("div",{style:{display:"flex",justifyContent:"space-between",fontSize:11,marginBottom:3}},
+                React.createElement("span",{style:{fontWeight:600}},d.name),
+                React.createElement("span",{style:{color:"var(--muted)"}},Math.round(d.pct*100)+"% cleared | "+fmt(d.remaining)+" left")
+              ),
+              React.createElement("div",{className:"dp"},React.createElement("div",{className:"df",style:{width:Math.min(100,d.pct*100)+"%"}}))
+            ))
+          )
+        )
+      )
+    )
+  );
+}
+
+// ─── Budget View ─────────────────────────────────────────────
+function BudgetView({data,onUpdate}){
+  const m=data.currentMonth,y=data.currentYear;
+  const key=mkKey(m,y);
+  const [editing,setEditing]=useState(false);
+  const [local,setLocal]=useState({});
+  const [filter,setFilter]=useState("All");
+  useEffect(()=>{setLocal({...getBudget(data,m,y)});},[m,y,editing]);
+  const budget=getBudget(data,m,y);
+  const me=getMonthExp(data,m,y);
+  const spent={};
+  me.filter(e=>!e.isDebtPayment).forEach(e=>{spent[e.subcategory]=(spent[e.subcategory]||0)+Number(e.amount||0);});
+  const saveB=()=>{
+    onUpdate(d=>{const nb=Object.assign({},d.budgets||{});nb[key]=Object.assign({},local);return Object.assign({},d,{budgets:nb});});
+    setEditing(false);
+  };
+  const setDef=()=>onUpdate(d=>Object.assign({},d,{budgets:Object.assign({},d.budgets||{},{default:Object.assign({},local)})}));
+  const allCats=["All",...Object.keys(CATS).filter(k=>k!=="Debt")];
+  const rows=[];
+  Object.entries(CATS).filter(([k])=>k!=="Debt").forEach(([cat,v])=>{v.items.forEach(it=>{const act=spent[it]||0,bud=Number(budget[it]||0);rows.push({cat,ic:v.ic,col:v.col,it,act,bud,pct:bud>0?act/bud:0,isFixed:FIXED_ITEMS.includes(it)});});});
+  const filtered=filter==="All"?rows:rows.filter(r=>r.cat===filter);
+  const tb=filtered.reduce((s,r)=>s+r.bud,0),ta=filtered.reduce((s,r)=>s+r.act,0);
+  const hasMon=!!(data.budgets&&data.budgets[key]&&Object.keys(data.budgets[key]).length>0);
+  const inc=totalInc(getIncome(data,m,y));
+  const fullTotal=Object.values(budget).reduce((s,v)=>s+Number(v||0),0);
+  return React.createElement("div",null,
+    React.createElement("div",{style:{display:"flex",alignItems:"center",gap:8,marginBottom:14,flexWrap:"wrap"}},
+      React.createElement("div",{className:"vtabs",style:{marginBottom:0}},allCats.map(c=>React.createElement("div",{key:c,className:"vtab "+(filter===c?"on":""),onClick:()=>setFilter(c)},c))),
+      React.createElement("div",{style:{flex:1}}),
+      hasMon?React.createElement("span",{className:"badge bg"},"Custom: "+MONTHS[m-1]):React.createElement("span",{className:"badge bb"},"Default budget"),
+      !editing&&React.createElement("button",{className:"ibtn",onClick:()=>setEditing(true)},"Edit Budget"),
+      editing&&React.createElement(React.Fragment,null,
+        React.createElement("button",{className:"ibtn sec",onClick:()=>setLocal({...getBudget(data,m,y)})},"Reset"),
+        React.createElement("button",{className:"ibtn sec",onClick:setDef},"Save as Default"),
+        React.createElement("button",{className:"ibtn",onClick:saveB},"Save Budget"),
+        React.createElement("button",{className:"ibtn red",onClick:()=>setEditing(false)},"Cancel")
+      )
+    ),
+    React.createElement("div",{className:"card"},
+      React.createElement("div",{className:"ch"},
+        React.createElement("span",{className:"ct"},MONTHS[m-1]+" "+y+" — Budget vs Actual"+(editing?" [EDITING]":"")),
+        React.createElement("div",{style:{display:"flex",gap:10,fontSize:11}},React.createElement("span",{style:{color:"var(--muted)"}},"Budget: "+fmt(tb)),React.createElement("span",{style:{fontWeight:700,color:ta>tb?"var(--red)":"var(--green3)"}},"Spent: "+fmt(ta)))
+      ),
+      React.createElement("div",{className:"cb np"},
+        React.createElement("table",{className:"tbl"},
+          React.createElement("thead",null,React.createElement("tr",null,["","Cat","Item","Budget","Actual","Variance","Progress","Status"].map(h=>React.createElement("th",{key:h},h)))),
+          React.createElement("tbody",null,
+            filtered.map(r=>{
+              const ov=r.pct>1,nr=r.pct>.9&&!ov;
+              return React.createElement("tr",{key:r.it},
+                React.createElement("td",{style:{width:20}},r.isFixed&&React.createElement("span",{title:"Fixed","aria-label":"fixed"},"🔒")),
+                React.createElement("td",null,React.createElement("span",{style:{fontSize:13}},r.ic)," ",React.createElement("span",{style:{fontSize:10,color:"var(--muted)"}},r.cat)),
+                React.createElement("td",{style:{fontWeight:600}},r.it),
+                React.createElement("td",{className:"r"},editing?React.createElement("input",{className:"be-inp",type:"number",min:0,step:0.01,value:local[r.it]!==undefined?local[r.it]:r.bud,onChange:e=>setLocal(p=>Object.assign({},p,{[r.it]:e.target.value===""?"":Number(e.target.value)}))}):React.createElement("span",{style:{color:"var(--muted)"}},fmt(r.bud))),
+                React.createElement("td",{className:"r",style:{fontWeight:700,color:ov?"var(--red)":r.act>0?"var(--navy)":"var(--muted)"}},r.act>0?fmt(r.act):"—"),
+                React.createElement("td",{className:"r "+(r.bud-r.act<0?"neg":r.act>0?"pos":"")},r.bud>0?fmt(Math.abs(r.bud-r.act)):"—"),
+                React.createElement("td",null,React.createElement("div",{style:{height:5,background:"var(--border)",borderRadius:3,width:60,overflow:"hidden"}},React.createElement("div",{style:{height:"100%",width:Math.min(100,r.pct*100)+"%",background:ov?"#EF4444":nr?"#F59E0B":"#10B981",borderRadius:3}}))),
+                React.createElement("td",null,r.act===0?React.createElement("span",{className:"st pend"},"Pending"):ov?React.createElement("span",{className:"st over"},"Over"):nr?React.createElement("span",{className:"st warn"},"Near"):React.createElement("span",{className:"st ok"},"OK"))
+              );
+            })
+          )
+        )
+      )
+    ),
+    React.createElement("div",{className:"card"},
+      React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Month Balance")),
+      React.createElement("div",{className:"cb"},
+        React.createElement("div",{style:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:12}},
+          [{l:"Income to Joint",v:inc.total},{l:"Total Budgeted",v:fullTotal},{l:"Actual Spent",v:ta},{l:"Budget Surplus",v:inc.total-fullTotal},{l:"Actual Remaining",v:inc.total-ta}].map(({l,v})=>
+            React.createElement("div",{key:l,style:{background:"var(--bg)",borderRadius:8,padding:10}},
+              React.createElement("div",{style:{fontSize:10,color:"var(--muted)",fontWeight:700,marginBottom:4,textTransform:"uppercase",letterSpacing:".5px"}},l),
+              React.createElement("div",{style:{fontFamily:"var(--serif)",fontSize:18,color:v<0?"var(--red)":v>0?"var(--green3)":"var(--navy)"}},v<0?"("+fmt(-v)+")":fmt(v))
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+// ─── Income View (4 or 5 paychecks) ─────────────────────────
+function IncomeView({data,onUpdate}){
+  const m=data.currentMonth,y=data.currentYear,key=mkKey(m,y);
+  const [inc,setInc]=useState(()=>getIncome(data,m,y));
+  const [cnt,setCnt]=useState(()=>{const s=getIncome(data,m,y);return(s.renanChecks||[]).length||data.renanChecksDefault||4;});
+  useEffect(()=>{const s=getIncome(data,m,y);setCnt((s.renanChecks||[]).length||data.renanChecksDefault||4);setInc(s);},[m,y]);
+  const save=useCallback(ni=>{onUpdate(d=>Object.assign({},d,{income:Object.assign({},d.income,{[key]:ni})}));},[key,onUpdate]);
+  const setR=(i,v)=>{const a=[...(inc.renanChecks||[])];a[i]=v;const n={...inc,renanChecks:a};setInc(n);save(n);};
+  const setA=(i,v)=>{const a=[...(inc.allanaChecks||["",""])];a[i]=v;const n={...inc,allanaChecks:a};setInc(n);save(n);};
+  const setO=(i,k,v)=>{const a=[...(inc.other||[])];a[i]=Object.assign({},a[i],{[k]:v});const n={...inc,other:a};setInc(n);save(n);};
+  const addO=()=>{const n={...inc,other:[...(inc.other||[]),{id:uid(),source:"",amount:""}]};setInc(n);save(n);};
+  const delO=i=>{const a=(inc.other||[]).filter((_,j)=>j!==i);const n={...inc,other:a};setInc(n);save(n);};
+  const chgCnt=n=>{const a=[...(inc.renanChecks||[])];while(a.length<n)a.push("");while(a.length>n)a.pop();const ni={...inc,renanChecks:a};setCnt(n);setInc(ni);save(ni);onUpdate(d=>Object.assign({},d,{renanChecksDefault:n}));};
+  const tot=totalInc(inc);
+  return React.createElement("div",null,
+    React.createElement("div",{className:"kg"},
+      React.createElement(Kpi,{label:"Renan to Joint",value:tot.renan,sub:cnt+" paychecks",color:"#3B82F6"}),
+      React.createElement(Kpi,{label:"Allana to Joint",value:tot.allana,sub:"2 paychecks",color:"#8B5CF6"}),
+      React.createElement(Kpi,{label:"Other Income",value:tot.other,color:"#F59E0B"}),
+      React.createElement(Kpi,{label:"Total to Joint",value:tot.total,color:"#10B981"})
+    ),
+    React.createElement("div",{className:"g2"},
+      React.createElement("div",{className:"card"},
+        React.createElement("div",{className:"ch"},
+          React.createElement("span",{className:"ct"},"Renan — Paychecks"),
+          React.createElement("div",{style:{display:"flex",alignItems:"center",gap:6}},
+            React.createElement("span",{style:{fontSize:11,color:"var(--muted)"}},"Paychecks this month:"),
+            [4,5].map(n=>React.createElement("button",{key:n,className:"ibtn"+(cnt===n?"":" sec"),onClick:()=>chgCnt(n)},n))
+          )
+        ),
+        React.createElement("div",{className:"cb"},
+          React.createElement("div",{style:{fontSize:11,color:"var(--muted)",background:"var(--bg)",borderRadius:6,padding:"7px 10px",marginBottom:10}},"Enter the actual amount transferred to the Joint Account for each paycheck."),
+          new Array(cnt).fill(0).map((_,i)=>React.createElement("div",{key:i,className:"fg"},
+            React.createElement("label",{className:"fl"},"Paycheck "+(i+1)+" — Amount to Joint ($)"),
+            React.createElement("input",{className:"fi",type:"number",min:0,step:0.01,placeholder:"0.00",value:(inc.renanChecks||[])[i]||"",onChange:e=>setR(i,e.target.value)})
+          )),
+          React.createElement("div",{className:"ir tot",style:{marginTop:8}},React.createElement("span",{className:"ir-l"},"Renan Total"),React.createElement("span",{className:"ir-a"},fmt(tot.renan)))
+        )
+      ),
+      React.createElement("div",{className:"gc"},
+        React.createElement("div",{className:"card"},
+          React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Allana — 2 Paychecks/Month")),
+          React.createElement("div",{className:"cb"},
+            React.createElement("div",{style:{fontSize:11,color:"var(--muted)",background:"var(--bg)",borderRadius:6,padding:"7px 10px",marginBottom:10}},"Enter the actual amount transferred to the Joint Account per check."),
+            ["15th paycheck","30th paycheck"].map((lbl,i)=>React.createElement("div",{key:i,className:"fg"},
+              React.createElement("label",{className:"fl"},lbl+" — Amount to Joint ($)"),
+              React.createElement("input",{className:"fi",type:"number",min:0,step:0.01,placeholder:"0.00",value:(inc.allanaChecks||[])[i]||"",onChange:e=>setA(i,e.target.value)})
+            )),
+            React.createElement("div",{className:"ir tot",style:{marginTop:4}},React.createElement("span",{className:"ir-l"},"Allana Total"),React.createElement("span",{className:"ir-a"},fmt(tot.allana)))
+          )
+        ),
+        React.createElement("div",{className:"card"},
+          React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Other / Side Income"),React.createElement("button",{className:"ibtn",onClick:addO},"+ Add")),
+          React.createElement("div",{className:"cb"},
+            (inc.other||[]).map((o,i)=>React.createElement("div",{key:o.id||i,style:{display:"flex",gap:8,marginBottom:8,alignItems:"flex-end"}},
+              React.createElement("div",{className:"fg",style:{flex:1,marginBottom:0}},i===0&&React.createElement("label",{className:"fl"},"Source"),React.createElement("input",{className:"fi",type:"text",placeholder:"Source",value:o.source||"",onChange:e=>setO(i,"source",e.target.value)})),
+              React.createElement("div",{className:"fg",style:{width:120,marginBottom:0}},i===0&&React.createElement("label",{className:"fl"},"Amount ($)"),React.createElement("input",{className:"fi",type:"number",min:0,step:0.01,placeholder:"0.00",value:o.amount||"",onChange:e=>setO(i,"amount",e.target.value)})),
+              React.createElement("button",{className:"tdel",style:{marginBottom:2},onClick:()=>delO(i)},"🗑")
+            )),
+            React.createElement("div",{className:"ir tot",style:{marginTop:4}},React.createElement("span",{className:"ir-l"},"Grand Total to Joint"),React.createElement("span",{className:"ir-a"},fmt(tot.total)))
+          )
+        )
+      )
+    )
+  );
+}
+
+// ─── Debt View (FIXED: live calcDebt, delete payments) ───────
+function DebtView({data,onPay,onUpdate}){
+  // IMPORTANT: no useMemo here — compute fresh every render to prevent stale state
+  const dd=calcDebt(data);
+  const totRem=dd.reduce((s,d)=>s+d.remaining,0);
+  const totPaid=dd.reduce((s,d)=>s+d.paid,0);
+  const totOrig=dd.reduce((s,d)=>s+d.startBalance,0);
+  const delPmt=id=>onUpdate(d=>Object.assign({},d,{debtPayments:(d.debtPayments||[]).filter(p=>p.id!==id)}));
+  return React.createElement("div",null,
+    React.createElement("div",{className:"kg"},
+      React.createElement(Kpi,{label:"Total Remaining",value:totRem,color:"#EF4444"}),
+      React.createElement(Kpi,{label:"Total Paid Off",value:totPaid,color:"#10B981"}),
+      React.createElement(Kpi,{label:"Overall Progress",value:Math.round(totOrig>0?totPaid/totOrig*100:0),sub:"% cleared",color:"#8B5CF6"}),
+      React.createElement(Kpi,{label:"Min Monthly",value:dd.reduce((s,d)=>s+d.minPay,0),color:"#F59E0B"})
+    ),
+    React.createElement("div",{className:"g2"},
+      React.createElement("div",{className:"card"},
+        React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Card Progress"),React.createElement("span",{className:"badge bg"},fmt(totPaid)+" paid")),
+        React.createElement("div",{className:"cb"},
+          dd.map(d=>{
+            const p=Math.min(100,d.pct*100);
+            const st=d.pct>=1?"🎉 Paid Off!":p>=75?"🟢 "+p.toFixed(0)+"%":p>=50?"🟡 "+p.toFixed(0)+"%":p>=25?"🟠 "+p.toFixed(0)+"%":"🔴 "+p.toFixed(0)+"%";
+            return React.createElement("div",{key:d.id,className:"dc"},
+              React.createElement("div",{className:"d-top"},
+                React.createElement("div",null,
+                  React.createElement("div",{className:"dn"},d.name),
+                  React.createElement("span",{className:"badge "+(d.pct>=1?"bg":p>=50?"ba":"br"),style:{marginTop:3}},st)
+                ),
+                React.createElement("button",{className:"ibtn",onClick:()=>onPay(d)},"+ Pay")
+              ),
+              React.createElement("div",{className:"da"},
+                React.createElement("span",null,"Start: "+fmt(d.startBalance)),
+                React.createElement("span",null,"Paid: "+fmt(d.paid)),
+                React.createElement("span",null,"Left: "+fmt(d.remaining)),
+                d.apr>0&&React.createElement("span",null,"APR: "+(d.apr*100).toFixed(0)+"%")
+              ),
+              React.createElement("div",{className:"dp"},React.createElement("div",{className:"df",style:{width:Math.min(100,p)+"%"}})),
+              React.createElement("div",{className:"dm"},
+                React.createElement("span",null,p.toFixed(1)+"% cleared  ("+fmt(d.paid)+" of "+fmt(d.startBalance)+")"),
+                d.remaining>0&&d.monthInt>0&&React.createElement("span",null,"~"+fmt(d.monthInt)+"/mo interest")
+              )
+            );
+          })
+        )
+      ),
+      React.createElement("div",{className:"card"},
+        React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Payment History"),React.createElement("span",{className:"badge br"},(data.debtPayments||[]).length+" payments")),
+        React.createElement("div",{className:"cb np"},
+          (data.debtPayments||[]).length===0?React.createElement("div",{style:{color:"var(--muted)",textAlign:"center",padding:"24px 0",fontSize:12}},"No payments logged yet."):
+          React.createElement("table",{className:"tbl"},
+            React.createElement("thead",null,React.createElement("tr",null,["Date","Card","Amount","Notes",""].map(h=>React.createElement("th",{key:h},h)))),
+            React.createElement("tbody",null,
+              [...(data.debtPayments||[])].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(p=>
+                React.createElement("tr",{key:p.id},
+                  React.createElement("td",null,p.date),
+                  React.createElement("td",{style:{fontWeight:600}},p.debtName),
+                  React.createElement("td",{className:"r neg"},fmt(p.amount)),
+                  React.createElement("td",{style:{color:"var(--muted)",fontSize:11}},p.notes||""),
+                  React.createElement("td",null,React.createElement("button",{className:"tdel",title:"Delete this payment",onClick:()=>delPmt(p.id)},"🗑"))
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+// ─── Expenses View ────────────────────────────────────────────
+function ExpensesView({data,onUpdate}){
+  const m=data.currentMonth,y=data.currentYear;
+  const me=getMonthExp(data,m,y);
+  const [filter,setFilter]=useState("All");
+  const allCats=["All",...Object.keys(CATS)];
+  const filtered=filter==="All"?me:me.filter(e=>e.category===filter);
+  const sorted=[...filtered].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const del=id=>onUpdate(d=>Object.assign({},d,{expenses:(d.expenses||[]).filter(e=>e.id!==id)}));
+  return React.createElement("div",null,
+    React.createElement("div",{className:"vtabs"},allCats.map(c=>React.createElement("div",{key:c,className:"vtab "+(filter===c?"on":""),onClick:()=>setFilter(c)},c==="All"?"All":(CATS[c]?CATS[c].ic+" "+c:c)))),
+    React.createElement("div",{className:"card"},
+      React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},MONTHS[m-1]+" "+y+" — All Transactions"),React.createElement("span",{className:"badge bb"},sorted.length+" entries · "+fmt(sorted.reduce((s,e)=>s+Number(e.amount||0),0))+" total")),
+      React.createElement("div",{className:"cb np"},
+        sorted.length===0?React.createElement("div",{style:{textAlign:"center",color:"var(--muted)",padding:"30px 0",fontSize:12}},"No transactions."):
+        React.createElement("table",{className:"tbl"},
+          React.createElement("thead",null,React.createElement("tr",null,["Date","Cat","Item","Description","Amount","Method","Notes",""].map(h=>React.createElement("th",{key:h},h)))),
+          React.createElement("tbody",null,sorted.map(e=>{const ci=catOf(e.subcategory);return React.createElement("tr",{key:e.id},
+            React.createElement("td",null,e.date),
+            React.createElement("td",null,ci?ci[1].ic:CATS["Debt"]?CATS["Debt"].ic:"💳"),
+            React.createElement("td",{style:{fontWeight:600}},e.subcategory),
+            React.createElement("td",{style:{color:"var(--muted)"}},e.description||"—"),
+            React.createElement("td",{className:"r",style:{fontWeight:700,color:e.isDebtPayment?"var(--red)":undefined}},fmt(e.amount)),
+            React.createElement("td",null,e.paymentMethod||"—"),
+            React.createElement("td",{style:{color:"var(--muted)",fontSize:11}},e.notes||""),
+            React.createElement("td",null,React.createElement("button",{className:"tdel",onClick:()=>del(e.id)},"🗑"))
+          );}))
+        )
+      )
+    )
+  );
+}
+
+// ─── Monthly Planner ──────────────────────────────────────────
+function PlannerView({data,onUpdate}){
+  const m=data.currentMonth,y=data.currentYear,key=mkKey(m,y);
+  const [rows,setRows]=useState(()=>getPlannerRows(data,m,y));
+  const [showAdd,setShowAdd]=useState(false);
+  const [newItem,setNewItem]=useState({item:"",budgeted:"",dueDate:"",notes:""});
+  useEffect(()=>{setRows(getPlannerRows(data,m,y));},[m,y]);
+
+  const save=useCallback(r=>{
+    onUpdate(d=>Object.assign({},d,{monthlyPlanner:Object.assign({},d.monthlyPlanner||{},{[key]:r})}));
+  },[key,onUpdate]);
+
+  const upd=(i,k,v)=>{
+    const nr=[...rows];nr[i]=Object.assign({},nr[i],{[k]:v});
+    setRows(nr);save(nr);
+  };
+
+  const addRow=()=>{
+    if(!newItem.item.trim())return;
+    const budget=getBudget(data,m,y);
+    const r=[...rows,{id:uid(),item:newItem.item,budgeted:Number(newItem.budgeted||budget[newItem.item]||0),dueDate:newItem.dueDate,paid:false,paidDate:"",paidAmount:"",paidMethod:"Joint Account",notes:newItem.notes}];
+    setRows(r);save(r);setNewItem({item:"",budgeted:"",dueDate:"",notes:""});setShowAdd(false);
+  };
+
+  const delRow=i=>{const r=rows.filter((_,j)=>j!==i);setRows(r);save(r);};
+  const markAll=()=>{const r=rows.map(row=>Object.assign({},row,{paid:true,paidDate:row.paidDate||tod()}));setRows(r);save(r);};
+  const totalBudgeted=rows.reduce((s,r)=>s+Number(r.budgeted||0),0);
+  const totalPaid=rows.filter(r=>r.paid).reduce((s,r)=>s+Number(r.paidAmount||r.budgeted||0),0);
+  const paidCount=rows.filter(r=>r.paid).length;
+
+  return React.createElement("div",null,
+    React.createElement("div",{className:"kg"},
+      React.createElement(Kpi,{label:"Fixed Expenses",value:totalBudgeted,sub:rows.length+" items",color:"#3B82F6"}),
+      React.createElement(Kpi,{label:"Paid So Far",value:totalPaid,sub:paidCount+" of "+rows.length+" paid",color:"#10B981"}),
+      React.createElement(Kpi,{label:"Remaining to Pay",value:totalBudgeted-totalPaid,color:(totalBudgeted-totalPaid)>0?"#EF4444":"#10B981"}),
+      React.createElement(Kpi,{label:"Completion",value:Math.round(rows.length>0?paidCount/rows.length*100:0),sub:"% of fixed bills paid",color:paidCount===rows.length?"#10B981":"#F59E0B"})
+    ),
+    React.createElement("div",{className:"card"},
+      React.createElement("div",{className:"ch"},
+        React.createElement("span",{className:"ct"},"Fixed Expense Tracker — "+MONTHS[m-1]+" "+y),
+        React.createElement("div",{style:{display:"flex",gap:6}},
+          React.createElement("button",{className:"ibtn sec",onClick:markAll},"Mark All Paid"),
+          React.createElement("button",{className:"ibtn",onClick:()=>setShowAdd(!showAdd)},"+ Add Row")
+        )
+      ),
+      showAdd&&React.createElement("div",{style:{padding:"12px 16px",background:"var(--bg)",borderBottom:"1px solid var(--border)"}},
+        React.createElement("div",{className:"g3f"},
+          React.createElement("div",{className:"fg",style:{marginBottom:0}},React.createElement("label",{className:"fl"},"Expense Name"),React.createElement("input",{className:"fi",type:"text",placeholder:"e.g. Netflix, Spotify...",value:newItem.item,onChange:e=>setNewItem(p=>Object.assign({},p,{item:e.target.value}))})),
+          React.createElement("div",{className:"fg",style:{marginBottom:0}},React.createElement("label",{className:"fl"},"Budgeted ($)"),React.createElement("input",{className:"fi",type:"number",min:0,step:0.01,placeholder:"0.00",value:newItem.budgeted,onChange:e=>setNewItem(p=>Object.assign({},p,{budgeted:e.target.value}))})),
+          React.createElement("div",{className:"fg",style:{marginBottom:0}},React.createElement("label",{className:"fl"},"Due Date"),React.createElement("input",{className:"fi",type:"date",value:newItem.dueDate,onChange:e=>setNewItem(p=>Object.assign({},p,{dueDate:e.target.value}))}))
+        ),
+        React.createElement("div",{style:{display:"flex",gap:8,marginTop:8,alignItems:"center"}},
+          React.createElement("div",{className:"fg",style:{flex:1,marginBottom:0}},React.createElement("label",{className:"fl"},"Notes"),React.createElement("input",{className:"fi",type:"text",placeholder:"Any notes...",value:newItem.notes,onChange:e=>setNewItem(p=>Object.assign({},p,{notes:e.target.value}))})),
+          React.createElement("button",{className:"ibtn",style:{marginTop:12},onClick:addRow},"Add"),
+          React.createElement("button",{className:"ibtn red",style:{marginTop:12},onClick:()=>setShowAdd(false)},"Cancel")
+        )
+      ),
+      React.createElement("div",{style:{overflowX:"auto"}},
+        React.createElement("div",{className:"pl-head"},
+          React.createElement("span",null,"Paid"),
+          React.createElement("span",null,"Expense"),
+          React.createElement("span",null,"Budgeted"),
+          React.createElement("span",null,"Due Date"),
+          React.createElement("span",null,"Paid Date"),
+          React.createElement("span",null,"Method"),
+          React.createElement("span",null,"Notes"),
+          React.createElement("span",null,"Amt Paid"),
+          React.createElement("span",null,"")
+        ),
+        rows.map((row,i)=>React.createElement("div",{key:row.id,className:"pl-row",style:{background:row.paid?"#F0FDF4":"#fff"}},
+          React.createElement("input",{type:"checkbox",className:"pl-chk",checked:!!row.paid,onChange:e=>upd(i,"paid",e.target.checked)}),
+          React.createElement("span",{style:{fontSize:12,fontWeight:600,color:row.paid?"var(--green3)":"var(--navy)",textDecoration:row.paid?"line-through":"none"}},row.item),
+          React.createElement("input",{className:"pl-inp",type:"number",min:0,step:0.01,value:row.budgeted||"",onChange:e=>upd(i,"budgeted",e.target.value===""?"":Number(e.target.value)),placeholder:"0.00"}),
+          React.createElement("input",{className:"pl-inp",type:"date",value:row.dueDate||"",onChange:e=>upd(i,"dueDate",e.target.value)}),
+          React.createElement("input",{className:"pl-inp",type:"date",value:row.paidDate||"",onChange:e=>upd(i,"paidDate",e.target.value)}),
+          React.createElement("select",{className:"pl-inp",value:row.paidMethod||"Joint Account",onChange:e=>upd(i,"paidMethod",e.target.value)},PMTS.map(p=>React.createElement("option",{key:p,value:p},p))),
+          React.createElement("input",{className:"pl-inp",type:"text",value:row.notes||"",onChange:e=>upd(i,"notes",e.target.value),placeholder:"Notes..."}),
+          React.createElement("input",{className:"pl-inp",type:"number",min:0,step:0.01,value:row.paidAmount||"",onChange:e=>upd(i,"paidAmount",e.target.value===""?"":Number(e.target.value)),placeholder:row.budgeted||"0.00"}),
+          React.createElement("button",{className:"tdel",onClick:()=>delRow(i)},"🗑")
+        ))
+      ),
+      React.createElement("div",{style:{padding:"10px 16px",background:"var(--bg)",borderTop:"1px solid var(--border)",display:"flex",justifyContent:"space-between",fontSize:12}},
+        React.createElement("span",{style:{fontWeight:700}},paidCount+" / "+rows.length+" paid"),
+        React.createElement("span",{style:{fontWeight:700,color:"var(--green3)"}},"Total paid: "+fmt(totalPaid)+" of "+fmt(totalBudgeted))
+      )
+    )
+  );
+}
+
+// ─── Projections ──────────────────────────────────────────────
+function ProjectionsView({data}){
+  const m=data.currentMonth,y=data.currentYear;
+  const budget=getBudget(data,m,y);
+  const inc=totalInc(getIncome(data,m,y));
+  const tb=Object.values(budget).reduce((s,v)=>s+Number(v||0),0);
+  const fixedTotal=FIXED_ITEMS.reduce((s,k)=>s+Number(budget[k]||0),0);
+  const months=new Array(6).fill(0).map((_,i)=>{const d=new Date(y,m-1+i);return{label:MONTHS[d.getMonth()]+" "+d.getFullYear(),income:inc.total,expenses:tb,net:inc.total-tb};});
+  return React.createElement("div",null,
+    React.createElement("div",{className:"kg"},
+      React.createElement(Kpi,{label:"Fixed Costs",value:fixedTotal,color:"#EF4444"}),
+      React.createElement(Kpi,{label:"Variable Budget",value:tb-fixedTotal,color:"#F59E0B"}),
+      React.createElement(Kpi,{label:"Total Budget",value:tb,color:"#3B82F6"}),
+      React.createElement(Kpi,{label:"Projected Net",value:inc.total-tb,color:inc.total-tb<0?"#EF4444":"#10B981"})
+    ),
+    React.createElement("div",{className:"card"},
+      React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"6-Month Projection")),
+      React.createElement("div",{className:"cb np"},
+        React.createElement("table",{className:"tbl"},
+          React.createElement("thead",null,React.createElement("tr",null,["Month","Income","Budget","Net Balance"].map(h=>React.createElement("th",{key:h},h)))),
+          React.createElement("tbody",null,
+            months.map((r,i)=>React.createElement("tr",{key:i},React.createElement("td",{style:{fontWeight:600}},r.label),React.createElement("td",{className:"r"},fmt(r.income)),React.createElement("td",{className:"r"},fmt(r.expenses)),React.createElement("td",{className:"r "+(r.net<0?"neg":"pos")},r.net<0?"("+fmt(-r.net)+")":fmt(r.net)))),
+            React.createElement("tr",{style:{fontWeight:700,background:"var(--bg)"}},React.createElement("td",null,"6-Month Total"),React.createElement("td",{className:"r"},fmt(months.reduce((s,r)=>s+r.income,0))),React.createElement("td",{className:"r"},fmt(months.reduce((s,r)=>s+r.expenses,0))),React.createElement("td",{className:"r "+(months.reduce((s,r)=>s+r.net,0)<0?"neg":"pos")},fmt(Math.abs(months.reduce((s,r)=>s+r.net,0)))))
+          )
+        )
+      )
+    )
+  );
+}
+
+// ─── Settings ─────────────────────────────────────────────────
+function SettingsView({data,onUpdate}){
+  const [m,setM]=useState(data.currentMonth);
+  const [y,setY]=useState(data.currentYear);
+  const save=()=>onUpdate(d=>Object.assign({},d,{currentMonth:m,currentYear:y}));
+  return React.createElement("div",null,
+    React.createElement("div",{className:"g2"},
+      React.createElement("div",{className:"card"},
+        React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Budget Period")),
+        React.createElement("div",{className:"cb"},
+          React.createElement("div",{className:"g2f"},
+            React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Month"),React.createElement("select",{className:"fi",value:m,onChange:e=>setM(Number(e.target.value))},MONTHS.map((mn,i)=>React.createElement("option",{key:i,value:i+1},mn)))),
+            React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Year"),React.createElement("input",{className:"fi",type:"number",value:y,onChange:e=>setY(Number(e.target.value))}))
+          ),
+          React.createElement("button",{className:"sbtn",style:{marginTop:6},onClick:save},"Update Period"),
+          React.createElement("div",{style:{marginTop:10,fontSize:11,color:"var(--muted)",background:"var(--bg)",borderRadius:8,padding:10}},"Each month stores its own income and can have a custom budget. Use the Budget tab to edit monthly or default budgets.")
+        )
+      ),
+      React.createElement("div",{className:"card"},
+        React.createElement("div",{className:"ch"},React.createElement("span",{className:"ct"},"Debt Cards — Edit Balances")),
+        React.createElement("div",{className:"cb"},
+          React.createElement("div",{style:{display:"grid",gridTemplateColumns:"1fr 90px 55px 75px",gap:"6px 10px",alignItems:"center",marginBottom:8,fontSize:10,fontWeight:700,color:"var(--muted)",textTransform:"uppercase",letterSpacing:".5px"}},
+            React.createElement("span",null,"Card Name"),React.createElement("span",{style:{textAlign:"right"}},"Start Bal."),React.createElement("span",{style:{textAlign:"center"}},"APR%"),React.createElement("span",{style:{textAlign:"right"}},"Min Pmt")
+          ),
+          (data.debt||[]).map((d,i)=>React.createElement("div",{key:d.id,style:{display:"grid",gridTemplateColumns:"1fr 90px 55px 75px",gap:"4px 10px",alignItems:"center",marginBottom:4}},
+            React.createElement("input",{className:"fi",style:{fontSize:12,padding:"5px 8px"},type:"text",value:d.name,onChange:e=>onUpdate(dd=>{const debt=[...dd.debt];debt[i]=Object.assign({},debt[i],{name:e.target.value});return Object.assign({},dd,{debt});})}),
+            React.createElement("input",{className:"fi",style:{fontSize:12,padding:"5px 8px",textAlign:"right"},type:"number",min:0,value:d.startBalance,onChange:e=>onUpdate(dd=>{const debt=[...dd.debt];debt[i]=Object.assign({},debt[i],{startBalance:Number(e.target.value)});return Object.assign({},dd,{debt});})}),
+            React.createElement("input",{className:"fi",style:{fontSize:12,padding:"5px 8px",textAlign:"center"},type:"number",min:0,max:100,step:0.1,value:Math.round((d.apr||0)*1000)/10,onChange:e=>onUpdate(dd=>{const debt=[...dd.debt];debt[i]=Object.assign({},debt[i],{apr:Number(e.target.value)/100});return Object.assign({},dd,{debt});})}),
+            React.createElement("input",{className:"fi",style:{fontSize:12,padding:"5px 8px",textAlign:"right"},type:"number",min:0,value:d.minPay,onChange:e=>onUpdate(dd=>{const debt=[...dd.debt];debt[i]=Object.assign({},debt[i],{minPay:Number(e.target.value)});return Object.assign({},dd,{debt});})})
+          )),
+          React.createElement("div",{style:{marginTop:10,fontSize:11,color:"var(--muted)",background:"var(--bg)",borderRadius:8,padding:10}},"Changes here immediately reflect in the Debt page. Starting balance is used to calculate progress percentage.")
+        )
+      )
+    )
+  );
+}
+
+// ─── Entry Modal ──────────────────────────────────────────────
+function EntryModal({data,onSave,onClose}){
+  const [f,setF]=useState({date:tod(),category:"Food",subcategory:"Supermarket",description:"",amount:"",paymentMethod:"Joint Account",notes:"",isDebtPayment:false,debtId:""});
+  const [busy,setBusy]=useState(false);
+  const set=(k,v)=>setF(p=>Object.assign({},p,{[k]:v}));
+  // Dynamic subcategory list — for Debt, use actual debt card names
+  const subItems=useMemo(()=>{
+    if(f.category==="Debt")return getDebtItems(data);
+    return CATS[f.category]?CATS[f.category].items:[];
+  },[f.category,data.debt]);
+  useEffect(()=>{
+    const first=subItems[0]||"";
+    const isDebt=f.category==="Debt";
+    const debtId=isDebt?(data.debt||[]).find(d=>d.name===first)?.(d=>d.id):"";
+    // find debt id by name
+    const debtCard=isDebt?(data.debt||[]).find(d=>d.name===first):null;
+    set("subcategory",first);set("isDebtPayment",isDebt);set("debtId",debtCard?debtCard.id:"");
+  },[f.category]);
+  useEffect(()=>{
+    if(f.category==="Debt"){const d=(data.debt||[]).find(x=>x.name===f.subcategory);set("debtId",d?d.id:"");}
+  },[f.subcategory]);
+  const submit=async()=>{
+    const amt=Number(f.amount);if(!f.amount||isNaN(amt)||amt<=0)return;
+    setBusy(true);await onSave(Object.assign({},f,{id:uid(),amount:amt}));setBusy(false);onClose();
+  };
+  return React.createElement("div",{className:"ov",onClick:e=>{if(e.target.className==="ov")onClose();}},
+    React.createElement("div",{className:"modal"},
+      React.createElement("div",{className:"mh"},React.createElement("div",{className:"mt"},"Add Transaction"),React.createElement("button",{className:"xb",onClick:onClose},"✕")),
+      React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Amount ($)"),React.createElement("input",{className:"fi big",type:"number",placeholder:"0.00",min:0,step:0.01,value:f.amount,onChange:e=>set("amount",e.target.value),autoFocus:true})),
+      React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Category"),
+        React.createElement("div",{className:"catg"},Object.entries(CATS).map(([k,v])=>React.createElement("div",{key:k,className:"cc "+(f.category===k?"on":""),onClick:()=>set("category",k)},React.createElement("span",{className:"cc-i"},v.ic),k)))
+      ),
+      React.createElement("div",{className:"g2f"},
+        React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Item"),React.createElement("select",{className:"fi",value:f.subcategory,onChange:e=>set("subcategory",e.target.value)},subItems.map(s=>React.createElement("option",{key:s,value:s},s)))),
+        React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Date"),React.createElement("input",{className:"fi",type:"date",value:f.date,onChange:e=>set("date",e.target.value)}))
+      ),
+      React.createElement("div",{className:"g2f"},
+        React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Description"),React.createElement("input",{className:"fi",type:"text",placeholder:"What was it?",value:f.description,onChange:e=>set("description",e.target.value)})),
+        React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Payment Method"),React.createElement("select",{className:"fi",value:f.paymentMethod,onChange:e=>set("paymentMethod",e.target.value)},PMTS.map(p=>React.createElement("option",{key:p,value:p},p))))
+      ),
+      React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Notes"),React.createElement("input",{className:"fi",type:"text",placeholder:"Optional...",value:f.notes,onChange:e=>set("notes",e.target.value)})),
+      React.createElement("button",{className:"sbtn g",onClick:submit,disabled:busy},busy?"Saving...":"Save Transaction")
+    )
+  );
+}
+
+// ─── Pay Debt Modal ───────────────────────────────────────────
+function PayModal({debt,onSave,onClose}){
+  const [amount,setAmount]=useState(String(debt.minPay||""));
+  const [date,setDate]=useState(tod());
+  const [notes,setNotes]=useState("");
+  const submit=async()=>{if(!amount||Number(amount)<=0)return;await onSave({id:uid(),debtId:debt.id,debtName:debt.name,amount:Number(amount),date,notes});onClose();};
+  return React.createElement("div",{className:"ov",onClick:e=>{if(e.target.className==="ov")onClose();}},
+    React.createElement("div",{className:"modal",style:{maxWidth:340}},
+      React.createElement("div",{className:"mh"},React.createElement("div",{className:"mt"},"Pay: "+debt.name),React.createElement("button",{className:"xb",onClick:onClose},"✕")),
+      React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Amount ($)"),React.createElement("input",{className:"fi big",type:"number",min:0,value:amount,onChange:e=>setAmount(e.target.value)})),
+      React.createElement("div",{className:"g2f"},
+        React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Date"),React.createElement("input",{className:"fi",type:"date",value:date,onChange:e=>setDate(e.target.value)})),
+        React.createElement("div",{className:"fg"},React.createElement("label",{className:"fl"},"Notes"),React.createElement("input",{className:"fi",type:"text",value:notes,onChange:e=>setNotes(e.target.value)}))
+      ),
+      React.createElement("button",{className:"sbtn g",onClick:submit},"Log Payment")
+    )
+  );
+}
+
+// ─── Sync ─────────────────────────────────────────────────────
+async function syncSheets(data,onMsg){
+  onMsg("Connecting...");
+  const m=data.currentMonth,y=data.currentYear;
+  const me=getMonthExp(data,m,y);
+  const inc=totalInc(getIncome(data,m,y));
+  const csv=["Date,Category,Item,Description,Amount,Method",...me.map(e=>[e.date,e.category,e.subcategory,(e.description||"").replace(/,/g," "),e.amount,e.paymentMethod||""].join(","))].join("\n");
+  try{
+    onMsg("Syncing to Google Sheets...");
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:800,mcp_servers:[{type:"url",url:"https://drivemcp.googleapis.com/mcp/v1",name:"google-drive"}],messages:[{role:"user",content:"Sync family budget to Google Drive. Find or create 'Family Budget "+y+"' spreadsheet. Month: "+MONTHS[m-1]+" "+y+" | Income: "+fmt(inc.total)+" | "+me.length+" transactions\n\n"+csv.slice(0,3000)+"\n\nReturn the URL."}]})});
+    const j=await r.json();if(j.error)throw new Error(j.error.message);
+    const txt=(j.content||[]).map(b=>b.text||"").join("");
+    const url=txt.match(/https:\/\/docs\.google\.com\/spreadsheets[^\s\)\]"]*/)?.[0];
+    return{ok:true,txt,url};
+  }catch(err){return{ok:false,err:err.message};}
+}
+
+// ─── Export / Import helpers ──────────────────────────────────
+function exportData(data){
+  const json=JSON.stringify(data,null,2);
+  const blob=new Blob([json],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const d=new Date();
+  a.href=url;
+  a.download="monteiros-budget-"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".json";
+  a.click();URL.revokeObjectURL(url);
+}
+function importData(file,onLoad){
+  const r=new FileReader();
+  r.onload=e=>{try{const d=JSON.parse(e.target.result);onLoad(d);}catch(err){alert("Invalid file");}};
+  r.readAsText(file);
+}
+
+// ─── App ───────────────────────────────────────────────────────
+function App(){
+  const [data,setData]=useState(null);
+  const [tab,setTab]=useState("dashboard");
+  const [showEntry,setShowEntry]=useState(false);
+  const [payDebt,setPayDebt]=useState(null);
+  const [toast,setToast]=useState(null);
+  const [syncing,setSyncing]=useState(false);
+  const [syncMsg,setSyncMsg]=useState(null);
+  const [sbOpen,setSbOpen]=useState(false);
+  useEffect(()=>{loadData().then(d=>setData(d));},[]);
+  const showT=(msg,type)=>{setToast({msg,type:type||"ok"});setTimeout(()=>setToast(null),3500);};
+  const update=useCallback(fn=>{setData(prev=>{const next=typeof fn==="function"?fn(prev):fn;saveData(next);return next;});},[]);
+  const addExpense=useCallback(async e=>{
+    update(d=>{
+      const expenses=[...(d.expenses||[]),e];
+      const dp=[...(d.debtPayments||[])];
+      if(e.isDebtPayment&&e.debtId)dp.push({id:uid(),debtId:e.debtId,debtName:e.subcategory,amount:e.amount,date:e.date,notes:e.notes||""});
+      return Object.assign({},d,{expenses,debtPayments:dp});
+    });showT("Saved");
+  },[update]);
+  const addDebtPmt=useCallback(async p=>{update(d=>Object.assign({},d,{debtPayments:[...(d.debtPayments||[]),p]}));showT("Payment logged");},[update]);
+  const doSync=async()=>{
+    if(!data||syncing)return;setSyncing(true);setSyncMsg("Connecting...");
+    const r=await syncSheets(data,msg=>setSyncMsg(msg));setSyncing(false);
+    if(r.ok){showT("Synced");setSyncMsg(r.url?"Open: "+r.url:"Done!");}
+    else{showT("Sync failed","err");setSyncMsg("Error: "+r.err);}
+  };
+  if(!data)return React.createElement("div",{style:{display:"flex",alignItems:"center",justifyContent:"center",height:"100vh",flexDirection:"column",gap:12,color:"var(--muted)"}},React.createElement("div",{style:{fontSize:36}},"🏠"),React.createElement("div",{style:{fontSize:14,fontWeight:600}},"Loading..."));
+  const m=data.currentMonth,y=data.currentYear;
+  const NAV=[{id:"dashboard",ic:"🏠",label:"Dashboard"},{id:"budget",ic:"📊",label:"Budget"},{id:"expenses",ic:"📋",label:"Expenses"},{id:"income",ic:"💰",label:"Income"},{id:"debt",ic:"💳",label:"Debt"},{id:"planner",ic:"📅",label:"Bill Planner"},{id:"projections",ic:"🔮",label:"Projections"},{id:"settings",ic:"⚙️",label:"Settings"}];
+  const TITLES={dashboard:"Dashboard",budget:"Budget vs Actual",expenses:"All Expenses",income:"Income Tracker",debt:"Debt Tracker",planner:"Monthly Bill Planner",projections:"6-Month Projections",settings:"Settings"};
+  return React.createElement("div",{className:"app"},
+    React.createElement("div",{className:"sb"+(sbOpen?" open":"")},
+      sbOpen&&React.createElement("div",{className:"sb-back",onClick:()=>setSbOpen(false)}),
+      React.createElement("div",{className:"sb-head",style:{cursor:"pointer"},onClick:()=>setSbOpen(o=>!o)},
+        React.createElement("div",{className:"brand"},
+          React.createElement("div",{className:"bi"},"🏠"),
+          React.createElement("div",null,
+            React.createElement("div",{className:"bt"},"Monteiro's Budget"),
+            React.createElement("div",{className:"bs"},MONTHS[m-1]+" "+y)
+          )
+        )
+      ),
+      React.createElement("div",{className:"sb-nav"},React.createElement("div",{className:"ng"},"Navigation"),NAV.map(n=>React.createElement("div",{key:n.id,className:"ni "+(tab===n.id?"on":""),onClick:()=>{setTab(n.id);if(window.innerWidth<=768)setSbOpen(false);}},React.createElement("span",{className:"nic"},n.ic),React.createElement("span",null,n.label)))),
+      React.createElement("div",{className:"sb-foot"},React.createElement("div",{className:"sync",onClick:doSync},React.createElement("span",{className:syncing?"spin":""},"↻"),React.createElement("span",null,syncing?"Syncing...":"Sync to Sheets")),syncMsg&&!col&&React.createElement("div",{className:"sync-msg"},syncMsg))
+    ),
+    React.createElement("div",{className:"main"},
+      React.createElement("div",{className:"topbar"},
+        React.createElement("div",null,
+          React.createElement("div",{className:"pt"},"Monteiro's Budget"),
+          React.createElement("div",{className:"ps"},TITLES[tab]+" · "+(data.expenses||[]).length+" transactions")
+        ),
+        React.createElement("div",{className:"tr"},
+          React.createElement("div",{className:"mbadge",onClick:()=>setTab("settings")},MONTHS[m-1]+" "+y),
+          React.createElement("button",{className:"abtn",style:{background:"var(--navy2)",fontSize:11,padding:"6px 10px"},onClick:()=>exportData(data),title:"Export data as backup"},"⬇ Backup"),
+          React.createElement("label",{className:"abtn",style:{background:"var(--navy2)",fontSize:11,padding:"6px 10px",cursor:"pointer",margin:0},title:"Import data from backup"},
+            "⬆ Restore",
+            React.createElement("input",{type:"file",accept:".json",style:{display:"none"},onChange:e=>{if(e.target.files[0])importData(e.target.files[0],d=>{const merged=deepMerge(INIT,d);setData(merged);saveData(merged);showT("Data restored ✓");});e.target.value="";}})
+          ),
+          React.createElement("button",{className:"abtn",onClick:()=>setShowEntry(true)},"+ Add")
+        )
+      ),
+      React.createElement("div",{className:"content"},
+        tab==="dashboard"&&React.createElement(Dashboard,{data,onAdd:()=>setShowEntry(true)}),
+        tab==="budget"&&React.createElement(BudgetView,{data,onUpdate:update}),
+        tab==="expenses"&&React.createElement(ExpensesView,{data,onUpdate:update}),
+        tab==="income"&&React.createElement(IncomeView,{data,onUpdate:update}),
+        tab==="debt"&&React.createElement(DebtView,{data,onPay:setPayDebt,onUpdate:update}),
+        tab==="planner"&&React.createElement(PlannerView,{data,onUpdate:update}),
+        tab==="projections"&&React.createElement(ProjectionsView,{data}),
+        tab==="settings"&&React.createElement(SettingsView,{data,onUpdate:update})
+      )
+    ),
+    showEntry&&React.createElement(EntryModal,{data,onSave:addExpense,onClose:()=>setShowEntry(false)}),
+    payDebt&&React.createElement(PayModal,{debt:payDebt,onSave:addDebtPmt,onClose:()=>setPayDebt(null)}),
+    toast&&React.createElement("div",{className:"toast "+toast.type},toast.type==="ok"?"✓":"⚠"," ",toast.msg),
+    React.createElement("nav",{className:"bnav"},
+      [{id:"dashboard",ic:"🏠",lb:"Home"},{id:"budget",ic:"📊",lb:"Budget"},{id:"expenses",ic:"📋",lb:"Log"},{id:"income",ic:"💰",lb:"Income"},{id:"debt",ic:"💳",lb:"Debt"},{id:"planner",ic:"📅",lb:"Bills"},{id:"settings",ic:"⚙️",lb:"More"}].map(n=>
+        React.createElement("div",{key:n.id,className:"bni "+(tab===n.id?"on":""),onClick:()=>{setTab(n.id);setSbOpen(false);}},
+          React.createElement("span",null,n.ic),React.createElement("span",null,n.lb))
+      )
+    )
+  );
+}
+ReactDOM.render(React.createElement(App),document.getElementById("root"));
+</script><script>
+if("serviceWorker" in navigator){
+  const c=`const V="mb1";self.addEventListener("install",e=>{self.skipWaiting();});self.addEventListener("fetch",e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`;
+  const b=new Blob([c],{type:"application/javascript"});
+  navigator.serviceWorker.register(URL.createObjectURL(b)).catch(()=>{});
+}
+</script>
+</body></html>
